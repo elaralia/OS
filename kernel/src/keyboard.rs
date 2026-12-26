@@ -183,6 +183,7 @@ fn standby() -> bool {
         crate::usb::connect();
     }
     n0120_hardware::restart_battery(true);
+    crate::uart::init();
     crate::led::resume();
     on
 }

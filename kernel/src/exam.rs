@@ -58,6 +58,7 @@ pub fn start() -> Result<(), Error> {
     storage::raw_set(EXAM_KEY, &now.to_le_bytes())?;
     let _ = crate::clipboard::write(&[]);
     STARTED.store(now, Ordering::Relaxed);
+    crate::uart::init();
     Ok(())
 }
 
@@ -69,6 +70,7 @@ pub fn leave() -> bool {
     if left {
         let _ = crate::clipboard::write(&[]);
         STARTED.store(0, Ordering::Relaxed);
+        crate::uart::init();
         crate::led::set(0);
     }
     left

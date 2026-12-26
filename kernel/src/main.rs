@@ -26,6 +26,7 @@ mod power;
 mod process;
 mod storage;
 mod svc;
+mod uart;
 mod usb;
 
 #[used]
@@ -78,6 +79,7 @@ fn main() -> ! {
     let _ = initialize_battery();
     initialize_rtc(librecalc_abi::setting(librecalc_abi::setting::TIME).unwrap_or(0));
     exam::init();
+    uart::init();
     process::init();
     usb::init();
 

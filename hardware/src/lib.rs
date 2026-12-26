@@ -32,7 +32,9 @@ pub use flash::{
     program_internal_flash, restore_pcb_revision,
 };
 pub use keyboard::Key;
-pub use keyboard::{KEYBOARD_COLUMNS, KEYBOARD_ROWS, initialize_keyboard, read_keyboard};
+pub use keyboard::{
+    KEYBOARD_COLUMNS, KEYBOARD_ROWS, initialize_keyboard, read_keyboard, set_fast_keyboard_scan,
+};
 pub use led::Led;
 pub use mcu::{
     EPSILON_CPU_MHZ, FAST_CPU_MHZ, STOCK_CPU_MHZ, initialize_system, power_off, reset,

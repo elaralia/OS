@@ -295,6 +295,7 @@ fn save(processes: &mut Processes, owner: u32) -> Result<(), Error> {
 }
 
 fn restore(process: &mut Process, id: u32, result: Result<u32, Error>) -> usize {
+    crate::uart::lend(matches!(process.app, App::External(_)));
     take_globals(id).expect("no room to restore");
     let globals = process.globals as *const u8;
     unsafe { core::ptr::copy_nonoverlapping(globals, GLOBALS as *mut u8, PAGE_SIZE) };
@@ -320,6 +321,12 @@ fn create(processes: &mut Processes, app: App, parent: Option<u32>) -> Result<us
         .position(Option::is_none)
         .ok_or(Error::EBUSY)?;
     let id = slot as u32 + 1;
+    let external = matches!(app, App::External(_));
+    if external {
+        // An app closed by force may have left the port disabled.
+        crate::uart::init();
+    }
+    crate::uart::lend(external);
     if let App::Native(native) = app
         && native.ram_size as usize > PAGE_SIZE
     {

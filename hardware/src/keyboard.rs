@@ -2,7 +2,7 @@
 
 use core::{
     ptr::write_volatile,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
 };
 use cortex_m::{asm, interrupt, peripheral::NVIC};
 use stm32h7::stm32h725::{self, Interrupt};
@@ -93,6 +93,14 @@ pub fn initialize_keyboard() {
     wait_ready("keyboard ADC enable", || adc.isr().read().adrdy().bit());
 }
 
+/// How long each row settles before its columns are read.
+static SETTLE_US: AtomicU32 = AtomicU32::new(100);
+
+/// Makes a scan take about 0.2 ms instead of 0.9 ms, for when something can't wait that long.
+pub fn set_fast_keyboard_scan(fast: bool) {
+    SETTLE_US.store(if fast { 20 } else { 100 }, Ordering::Relaxed);
+}
+
 pub fn read_keyboard() -> u64 {
     let rows = unsafe { &*stm32h725::GPIOA::ptr() };
     let columns = unsafe { &*stm32h725::GPIOC::ptr() };
@@ -102,7 +110,7 @@ pub fn read_keyboard() -> u64 {
 
     for (row, pin) in KEYBOARD_ROWS.into_iter().enumerate() {
         rows.bsrr().write(|w| unsafe { w.bits(1 << (pin + 16)) });
-        delay_us(100);
+        delay_us(SETTLE_US.load(Ordering::Relaxed));
         let input = columns.idr().read().bits();
         let mut pressed = 0;
         for (column, pin) in pins.into_iter().enumerate() {

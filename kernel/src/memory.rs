@@ -111,6 +111,7 @@ pub fn app_regions() -> impl Iterator<Item = usize> {
 pub fn map_pages(owner: u32) {
     let mpu = unsafe { &*MPU::PTR };
     cortex_m::asm::dsb();
+    crate::uart::reclaim();
     with_memory(|memory| unsafe {
         mpu.ctrl.write(0);
         for (number, start) in (1..).zip(app_regions()) {
@@ -124,6 +125,7 @@ pub fn map_pages(owner: u32) {
     });
     cortex_m::asm::dsb();
     cortex_m::asm::isb();
+    crate::uart::map();
 }
 
 pub fn owns(owner: u32, address: usize, length: usize) -> bool {

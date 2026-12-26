@@ -102,6 +102,12 @@ impl Ui {
         let status = librecalc_abi::battery().unwrap_or(0);
         let (percent, charging) = (status & 0xFF, status >> 8 & 1 != 0);
         let battery = alloc::format!("{percent}%");
+        let exam = self.exam_text();
+        let font = if exam.is_empty() {
+            Font::SmallStrong
+        } else {
+            Font::TinyStrong
+        };
         let Theme {
             secondary, accent, ..
         } = self.theme;
@@ -117,14 +123,28 @@ impl Ui {
         };
         // A title too long for the bar is cut short. Its room is the bar less its padding, what
         // sits on the right (the battery icon, and the lock's), and a 4-pixel gap before each.
-        let width = |text: &str| text_size(text, Font::SmallStrong).width;
-        let right = [modifier, &clock, "|", &battery].into_iter();
+        let width = |text: &str| text_size(text, font).width;
+        let right = if exam.is_empty() {
+            [modifier, &clock, "|", &battery]
+        } else {
+            ["", &clock, "", ""]
+        };
+        let right = right.into_iter();
         let right: i16 = right
             .filter(|text| !text.is_empty())
             .map(|text| width(text) + 4)
             .sum();
-        let room = 296 - 4 - right - 20 * (1 + i16::from(lock));
+        let mut room = 296 - 4 - right - 20 * (1 + i16::from(lock));
         let mut title = String::from(title);
+        if !exam.is_empty() {
+            let text = width(&exam);
+            room = ((296 - text) / 2 - 4).min(room - text - 8);
+            if width(&title) > room
+                && let Some(at) = title.find('[')
+            {
+                title.drain(..at);
+            }
+        }
         if width(&title) > room {
             while !title.is_empty() && width(&title) + width("...") > room {
                 title.pop();
@@ -137,17 +157,33 @@ impl Ui {
             .gap(4)
             .align(Align::Center)
             .show(|ui| {
-                ui.text(&title).font(Font::SmallStrong).color(secondary);
-                ui.spacer();
-                if !modifier.is_empty() {
-                    ui.text(modifier).font(Font::SmallStrong).color(accent);
+                if !exam.is_empty() {
+                    let (left, color) = match modifier {
+                        "" => (title.as_str(), secondary),
+                        _ => (modifier, accent),
+                    };
+                    ui.column().width(room).show(|ui| {
+                        ui.text(left).font(font).color(color);
+                    });
+                    ui.text(&exam)
+                        .font(font)
+                        .color(crate::color::AMBER_600);
+                    ui.spacer();
+                } else {
+                    ui.text(&title).font(font).color(secondary);
+                    ui.spacer();
+                    if !modifier.is_empty() {
+                        ui.text(modifier).font(font).color(accent);
+                    }
                 }
                 if lock {
                     ui.icon(Icon::Lock).size(16).color(accent);
                 }
-                ui.text(&clock).font(Font::SmallStrong).color(secondary);
-                ui.text("|").font(Font::SmallStrong).color(secondary);
-                ui.text(&battery).font(Font::SmallStrong).color(secondary);
+                ui.text(&clock).font(font).color(secondary);
+                if exam.is_empty() {
+                    ui.text("|").font(font).color(secondary);
+                    ui.text(&battery).font(font).color(secondary);
+                }
                 let (icon, color) = match percent {
                     _ if charging => (Icon::BatteryCharging, accent),
                     0..=20 => (Icon::BatteryLow, crate::color::RED_500),
@@ -156,6 +192,20 @@ impl Ui {
                 };
                 ui.icon(icon).size(16).color(color);
             });
+    }
+
+    fn exam_text(&mut self) -> String {
+        let exam = librecalc_abi::exam_mode().unwrap_or(0);
+        if exam == 0 {
+            return String::new();
+        }
+        self.repaint_after(1000);
+        let (elapsed, start) = (exam >> 32, exam as u32 / 60);
+        let (hours, minutes) = (elapsed / 3600, elapsed / 60 % 60);
+        let time = alloc::format!("{hours}:{minutes:02}:{:02}", elapsed % 60);
+        let start = alloc::format!("{:02}:{:02}", start / 60 % 24, start % 60);
+        let text = librecalc_i18n::Lang::current().t("ui.exam");
+        text.replace("{time}", &time).replace("{start}", &start)
     }
 
     #[shared("librecalc_ui_hints", Ui)]
@@ -458,7 +508,8 @@ impl Ui {
                 }
             });
             ui.column().show(|ui| {
-                for line in wrap(message, Font::Body, DIALOG_WIDTH) {
+                let lines = message.lines();
+                for line in lines.flat_map(|line| wrap(line, Font::Body, DIALOG_WIDTH)) {
                     ui.text(&line).color(secondary);
                 }
             });

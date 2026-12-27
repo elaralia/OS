@@ -1,5 +1,22 @@
 # LibreCalc
 
+## Differences from upstream
+This branch is LibreCalc with these additions over [upstream](https://github.com/LibreCalc-org/OS):
+
+- **Serial port for external apps.** USART1 runs at 115200 baud on the RX pad (PB7), one wire
+  for both directions, and external apps drive its registers themselves. The port is off in exam
+  mode. It uses the same clock speed as under Epsilon, so apps need the same baud settings.
+- **Exam mode** (Settings → Exam mode). The calculator restarts with a separate, empty session.
+  Browser, Elements, Redox, external apps and symbolic algebra are unavailable, the LED blinks
+  orange, and Home shows how long it has been on. It survives a reset and ends only when the
+  calculator is connected to a computer. Keeping it on after a reset needs this branch's
+  bootloader, not only its firmware.
+- **Large text and a magnifier** (Settings → Display). With the magnifier on, SHIFT with + or −
+  changes the zoom.
+
+Apps installed by Epsilon need
+[upstream PR #22](https://github.com/LibreCalc-org/OS/pull/22), which this branch doesn't include.
+
 LibreCalc is an independent operating system project for the
 NumWorks N0120 calculator.
 

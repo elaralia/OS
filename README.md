@@ -1,5 +1,16 @@
 # LibreCalc
 
+## Differences from upstream
+This branch is LibreCalc with these additions over [upstream](https://github.com/LibreCalc-org/OS):
+
+- **Exam mode** (Settings → Exam mode). The calculator restarts with a separate, empty session.
+  Browser, Elements, Redox, external apps and symbolic algebra are unavailable, the LED blinks
+  orange, and Home shows how long it has been on. It survives a reset and ends only when the
+  calculator is connected to a computer. Keeping it on after a reset needs this branch's
+  bootloader, not only its firmware.
+- **Large text and a magnifier** (Settings → Display). With the magnifier on, SHIFT with + or −
+  changes the zoom.
+
 LibreCalc is an independent operating system project for the
 NumWorks N0120 calculator.
 
